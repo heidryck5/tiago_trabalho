@@ -1,0 +1,139 @@
+
+
+
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Controle de Atrasos Escolar</title>
+    <style>
+        body { font-family: sans-serif; background: #f4f4f9; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 600px; }
+        h2 { color: #333; text-align: center; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:hover { background: #218838; }
+        .stats { margin: 20px 0; padding: 15px; background: #e9ecef; border-radius: 4px; text-align: center; font-size: 18px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #f8f9fa; }
+        .atrasado { color: #d9534f; font-weight: bold; }
+        .no-horario { color: #28a745; }
+        .btn-limpar { background: #6c757d; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Registro de Alunos</h2>
+   
+    <div class="form-group">
+        <label>Nome do Aluno:</label>
+        <input type="text" id="nome" placeholder="Ex: João Silva">
+    </div>
+   
+    <div class="form-group">
+        <label>Turma:</label>
+        <input type="text" id="turma" placeholder="Ex: 3º Ano B">
+    </div>
+
+    <div class="form-group">
+        <label>Horário de Chegada:</label>
+        <input type="time" id="horario">
+    </div>
+
+    <button onclick="registrarAtraso()">Registrar Entrada</button>
+
+    <div class="stats">
+        Total de Atrasos Hoje: <span id="totalAtrasos">0</span>
+    </div>
+
+    <h3>Lista de Alunos</h3>
+    <table id="tabelaAtrasos">
+        <thead>
+            <tr>
+                <th>Nome</th>
+                <th>Turma</th>
+                <th>Horário</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+   
+    <button class="btn-limpar" onclick="limparDados()">Limpar Relatório</button>
+</div>
+
+<script>
+    const HORARIO_LIMITE = "07:10";
+
+    window.onload = function() {
+        const agora = new Date();
+        const horaFormatada = agora.getHours().toString().padStart(2, '0') + ":" + agora.getMinutes().toString().padStart(2, '0');
+        document.getElementById('horario').value = horaFormatada;
+        renderizarTabela();
+    };
+
+    function registrarAtraso() {
+        const nome = document.getElementById('nome').value;
+        const turma = document.getElementById('turma').value;
+        const horario = document.getElementById('horario').value;
+
+        if (!nome || !turma || !horario) {
+            alert("Preencha todos os campos!");
+            return;
+        }
+
+        const ehAtraso = horario > HORARIO_LIMITE;
+       
+        const novoRegistro = { nome, turma, horario, ehAtraso };
+        let registros = JSON.parse(localStorage.getItem('atrasosEscola')) || [];
+        registros.push(novoRegistro);
+        localStorage.setItem('atrasosEscola', JSON.stringify(registros));
+
+        document.getElementById('nome').value = '';
+        document.getElementById('turma').value = '';
+        renderizarTabela();
+    }
+
+    function renderizarTabela() {
+        const registros = JSON.parse(localStorage.getItem('atrasosEscola')) || [];
+        const tbody = document.querySelector('#tabelaAtrasos tbody');
+        const spanTotal = document.getElementById('totalAtrasos');
+       
+        tbody.innerHTML = '';
+        let contadorAtrasos = 0;
+
+        registros.forEach(item => {
+            const row = tbody.insertRow();
+            row.insertCell(0).innerText = item.nome;
+            row.insertCell(1).innerText = item.turma;
+            row.insertCell(2).innerText = item.horario;
+           
+            const cellStatus = row.insertCell(3);
+            if (item.ehAtraso) {
+                cellStatus.innerText = "Atrasado";
+                cellStatus.className = "atrasado";
+                contadorAtrasos++;
+            } else {
+                cellStatus.innerText = "No Horário";
+                cellStatus.className = "no-horario";
+            }
+        });
+
+        spanTotal.innerText = contadorAtrasos;
+    }
+
+    function limparDados() {
+        if (confirm("Deseja apagar todos os registros de hoje?")) {
+            localStorage.removeItem('atrasosEscola');
+            renderizarTabela();
+        }
+    }
+</script>
+
+</body>
+</html>
